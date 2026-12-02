@@ -15,11 +15,20 @@ ARCH=${ARCH:-arm64}
 OUT="${KERNEL_DIR}/out"
 
 DEFCONFIG_PATH="${KERNEL_DIR}/arch/${ARCH}/configs/${KERNEL_CONFIG}"
+REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
 # ------------------------------------------------------------- defconfig ---
 
 prepare_defconfig() {
 	group "Preparing defconfig"
+	# Import a pre-resolved defconfig shipped in this action repo
+	# (e.g. a stock /proc/config.gz dump) over the tree's own file.
+	if [ -n "${CUSTOM_DEFCONFIG_FILE:-}" ]; then
+		local src="${REPO_ROOT}/${CUSTOM_DEFCONFIG_FILE}"
+		[ -f "$src" ] || die "CUSTOM_DEFCONFIG_FILE not found in repo: ${CUSTOM_DEFCONFIG_FILE}"
+		cp "$src" "$DEFCONFIG_PATH"
+		info "defconfig replaced by ${CUSTOM_DEFCONFIG_FILE}"
+	fi
 	[ -f "$DEFCONFIG_PATH" ] \
 		|| die "defconfig not found: arch/${ARCH}/configs/${KERNEL_CONFIG}
        Available: $(ls "${KERNEL_DIR}/arch/${ARCH}/configs/" | head -20 | tr '\n' ' ')"
